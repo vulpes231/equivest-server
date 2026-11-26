@@ -42,7 +42,7 @@ const registerUser = async (req, res, next) => {
     await queueService.sendToQueue("email_queue", {
       type: "VERIFICATION_EMAIL",
       to: email,
-      subject: "Verify Your Email Address - Itrust Investment",
+      subject: "Verify Your Email Address - Equivest Market",
     });
 
     res.cookie("jwt", refreshToken, {
