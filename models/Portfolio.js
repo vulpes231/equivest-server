@@ -43,6 +43,7 @@ const portfolioSchema = new mongoose.Schema(
       assetSymbol: { type: String },
       tradeAmount: { type: Number },
       pnlAmount: { type: Number },
+      effectiveAt: Date,
     },
   },
   {

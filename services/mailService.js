@@ -325,7 +325,7 @@ async function sendSellAlert(user, trade) {
 
 // USER WELCOME ALERT
 async function sendWelcomeMessage(email, username) {
-  const subject = "Welcome to iTrust Investments - Get Started Today!";
+  const subject = "Welcome to Equivest Market - Get Started Today!";
   const msg = buildWelcomeMsg(username);
   try {
     await sendMail(email, subject, msg);
