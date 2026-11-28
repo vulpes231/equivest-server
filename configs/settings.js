@@ -4,9 +4,9 @@ require("dotenv").config();
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
-
   "https://equivestmarket.com",
   "https://admin.equivestmarket.com",
+  "https://equivest.trustserver.cloud",
 ];
 
 const DATABASE_URI = process.env.DATABASE_URI;
@@ -23,12 +23,18 @@ async function connectDB() {
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (allowedOrigins.includes(origin) || !origin) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
     }
+
+    console.warn("CORS BLOCKED:", {
+      origin,
+      timestamp: new Date().toISOString(),
+    });
+
+    return callback(null, false);
   },
+
   credentials: true,
   optionsSuccessStatus: 200,
 };

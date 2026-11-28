@@ -45,6 +45,7 @@ app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 
 app.use(cors(corsOptions));
+app.use(reqLogger);
 
 connectDB();
 
@@ -59,7 +60,6 @@ app.use(express.json());
 app.use("/storage", express.static(path.join(__dirname, "./storage")));
 
 app.use(cookieParser());
-app.use(reqLogger);
 
 // general routes
 const rootRoute = require("./routes/root");
@@ -71,6 +71,7 @@ const userLoginRoute = require("./routes/user/login.js");
 const userLogoutRoute = require("./routes/user/logout.js");
 const resetAccountPassRoute = require("./routes/resetaccountpass.js");
 const articleRoute = require("./routes/article.js");
+const loggerRoutes = require("./routes/logger.js");
 
 //protected routes
 const otpVerificationRoute = require("./routes/user/verification.js");
@@ -118,6 +119,7 @@ app.use("/signin", userLoginRoute);
 app.use("/article", articleRoute);
 app.use("/code", otpVerificationRoute);
 app.use("/mail", mailRoute);
+app.use("/api/logs", loggerRoutes);
 app.use("/asset", assetRoute);
 app.use("/resetaccountpass", resetAccountPassRoute);
 app.use("/", rootRoute);
