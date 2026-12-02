@@ -47,10 +47,9 @@ function buildDepositEmail({ user, transaction, settings }) {
         </p>
     
         <p>
-          We have received your <b>${transaction?.method?.mode}</b> deposit request of ${transaction?.amount} in ${user?.currency?.symbol}.
-          To proceed, please make a payment to the following
-          ${transaction?.method?.mode === "bank" ? "bank details" : "crypto address"}.
-        </p>
+        We have received your <b>${transaction?.method?.mode}</b> deposit request of ${transaction?.amount} in ${user?.currency?.symbol}.
+        To proceed, please make a payment to the ${transaction?.method?.mode === "bank" ? "bank details" : "deposit address"} on your account.
+      </p>
 
     
         <p>

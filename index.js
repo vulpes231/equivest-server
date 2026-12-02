@@ -241,8 +241,8 @@ mongoose.connection.once("connected", async () => {
   }
 });
 
-app.use(errorHandler);
 app.use(errorLogger);
+app.use(errorHandler);
 
 const shutdown = async (signal) => {
   console.log(`\nReceived ${signal}, shutting down gracefully...`);

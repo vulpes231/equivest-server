@@ -19,7 +19,7 @@ const Usersetting = require("../../models/Usersetting");
 async function registerService(userData) {
   const { firstname, lastname, username, email, password } = userData;
 
-  console.log("service-data-recived", userData);
+  // console.log("service-data-recived", userData);
 
   if (!firstname || !lastname) {
     throw new CustomError("Fullname required!", 400);
@@ -28,14 +28,21 @@ async function registerService(userData) {
     throw new CustomError("Username, password and email required!", 400);
   }
 
+  const formattedEmail = email.trim().toLowerCase();
+  const formattedUsername = username.trim();
   const session = await mongoose.startSession();
 
   try {
+    const hashPassword = await bcrypt.hash(password, 10);
     const result = await session.withTransaction(
       async () => {
         const [existingUser, existingEmail] = await Promise.all([
-          User.findOne({ "personalInfo.username": username }).session(session),
-          User.findOne({ "contactInfo.email": email }).session(session),
+          User.findOne({ "personalInfo.username": formattedUsername }).session(
+            session,
+          ),
+          User.findOne({ "contactInfo.email": formattedEmail }).session(
+            session,
+          ),
         ]);
 
         if (existingUser) {
@@ -45,19 +52,17 @@ async function registerService(userData) {
           throw new CustomError("Email already in use!", 409);
         }
 
-        const hashPassword = await bcrypt.hash(password, 10);
-
         const userInfo = {
           personalInfo: {
             firstName: firstname,
             lastName: lastname,
-            username: username,
+            username: formattedUsername,
           },
           credentials: {
             password: hashPassword,
           },
           contactInfo: {
-            email: email,
+            email: formattedEmail,
           },
         };
 
@@ -152,16 +157,6 @@ async function registerService(userData) {
         trackerError.message,
       );
     }
-
-    // queueService
-    //   .sendToQueue("email_queue", {
-    //     type: "VERIFICATION_EMAIL",
-    //     to: email,
-    //     subject: "Confirm Your Email",
-    //   })
-    //   .catch((error) => {
-    //     console.error("Failed to queue verification email:", error);
-    //   });
 
     return {
       accessToken: result.accessToken,
@@ -336,8 +331,10 @@ async function loginService(loginData) {
     throw new CustomError("Email and password required!", 400);
   }
 
+  const formattedEmail = email.trim().toLowerCase();
+
   try {
-    const user = await User.findOne({ "contactInfo.email": email });
+    const user = await User.findOne({ "contactInfo.email": formattedEmail });
 
     if (!user) {
       throw new CustomError("User does not exist!", 404);
@@ -481,7 +478,7 @@ async function loginService(loginData) {
         loginType: "user",
       },
       process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "1d" },
+      { expiresIn: "15h" },
     );
 
     const refreshToken = jwt.sign(
@@ -491,7 +488,7 @@ async function loginService(loginData) {
         loginType: "user",
       },
       process.env.REFRESH_TOKEN_SECRET,
-      { expiresIn: "4d" },
+      { expiresIn: "15h" },
     );
 
     user.credentials.refreshToken = refreshToken;
@@ -525,20 +522,22 @@ async function logoutService(userId) {
   if (!userId) {
     throw new CustomError("Bad request!", 400);
   }
-  try {
-    const user = await User.findById(userId);
-    if (!user) {
-      throw new CustomError("User not found!", 404);
-    }
-    user.credentials.refreshToken = null;
-    if (user.accountStatus.twoFaActivated) {
-      user.accountStatus.twoFaVerified = false;
-    }
-    await user.save();
-    return true;
-  } catch (error) {
-    throw new CustomError(error.message, error.statusCode);
+
+  const user = await User.findById(userId);
+
+  if (!user) {
+    throw new CustomError("User not found!", 404);
   }
+
+  user.credentials.refreshToken = null;
+
+  if (user.accountStatus.twoFaActivated) {
+    user.accountStatus.twoFaVerified = false;
+  }
+
+  await user.save();
+
+  return true;
 }
 
 module.exports = {

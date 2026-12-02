@@ -77,6 +77,10 @@ async function buyAsset(userId, assetData) {
       throw new CustomError("Wallet not found!", 404);
     }
 
+    if (userWallet.isLocked) {
+      throw new CustomError(userWallet.lockedMessage, 403);
+    }
+
     const marginAmount = Number(amount);
     const currentPrice = Number(asset.priceData?.current);
     const parsedExtra = Number(baseExtra);
@@ -346,6 +350,9 @@ async function sellAsset(formData) {
 
     if (!userWallet) {
       throw new CustomError("Wallet not found!", 404);
+    }
+    if (userWallet.isLocked) {
+      throw new CustomError(userWallet.lockedMessage, 403);
     }
 
     const asset = await Asset.findById(position.asset.assetId).session(session);
@@ -1005,6 +1012,9 @@ const closeTrade = async ({ userId, tradeId }) => {
 
     if (!wallet) {
       throw new CustomError("Wallet not found.", 404);
+    }
+    if (wallet.isLocked) {
+      throw new CustomError(wallet.lockedMessage, 403);
     }
 
     const availableBalance = requireFiniteNumber(
