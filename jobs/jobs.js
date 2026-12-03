@@ -93,10 +93,9 @@ function initCronJobs() {
 
     walletPerformance: process.env.CRON_WALLET_PERFORMANCE || "0 1 * * *",
 
-    tradePerformance: process.env.CRON_TRADE_PERFORMANCE || "*/30 * * * *",
+    tradePerformance: process.env.CRON_TRADE_PERFORMANCE || "*/5 * * * *",
 
-    positionPerformance:
-      process.env.CRON_POSITION_PERFORMANCE || "*/30 * * * *",
+    positionPerformance: process.env.CRON_POSITION_PERFORMANCE || "*/5 * * * *",
 
     positionBaseline: process.env.CRON_POSITION_BASELINE || "0 0 * * *",
 
