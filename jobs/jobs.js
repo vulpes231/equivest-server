@@ -11,6 +11,7 @@ const {
   captureDailyPositionPerformanceBaseline,
   captureDailyTradePerformanceBaseline,
   closeExpiredPlans,
+  runTierJob,
 } = require("./customJobs");
 
 const activeJobs = new Set();
@@ -183,6 +184,29 @@ function initCronJobs() {
   );
 
   activeJobs.add(positionJob);
+
+  // --------------------------------------------------
+  // TIER JOB
+  // --------------------------------------------------
+
+  const tierUpdateJob = cron.schedule(
+    schedules.tierPerformance,
+    () =>
+      runWithLock("tierPerformance", async () => {
+        console.log(`[CRON] Starting tier update ${new Date().toISOString()}`);
+
+        const result = await runTierJob();
+
+        console.log("[CRON] Tier update completed:", result);
+
+        return result;
+      }),
+    {
+      scheduled: enableCrons,
+    },
+  );
+
+  activeJobs.add(tierUpdateJob);
 
   // --------------------------------------------------
   // WALLET PERFORMANCE
