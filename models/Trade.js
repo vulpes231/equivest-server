@@ -15,6 +15,12 @@ const tradeSchema = new Schema(
       symbol: String,
       img: String,
     },
+    positionSide: {
+      type: String,
+      enum: ["long", "short"],
+      required: true,
+      default: "long",
+    },
 
     legacyId: {
       type: String,
@@ -41,6 +47,36 @@ const tradeSchema = new Schema(
       type: String,
       enum: ["buy", "sell"],
       required: true,
+    },
+    orderStatus: {
+      type: String,
+      enum: ["pending", "executed", "cancelled", "expired"],
+      default: "executed",
+      index: true,
+    },
+    executionType: {
+      type: String,
+      enum: ["market", "leverage", "stoploss", "takeprofit", "limit"],
+      default: "market",
+      index: true,
+    },
+    orderDates: {
+      placedAt: {
+        type: Date,
+        default: Date.now,
+      },
+      executedAt: {
+        type: Date,
+        default: null,
+      },
+      cancelledAt: {
+        type: Date,
+        default: null,
+      },
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
     },
 
     wallet: {
@@ -104,6 +140,10 @@ const tradeSchema = new Schema(
       type: Number,
       default: 0,
     },
+    extraLeverageBackfilled: {
+      type: Boolean,
+      default: false,
+    },
 
     fullname: {
       type: String,
@@ -131,11 +171,12 @@ const tradeSchema = new Schema(
   },
 );
 
-tradeSchema.index({
-  userId: 1,
-  status: 1,
-  createdAt: -1,
-  "asset.assetId": 1,
-});
+// Best for your current query pattern
+tradeSchema.index({ status: 1, assetType: 1, createdAt: -1 });
+
+// Also useful
+tradeSchema.index({ createdAt: -1 });
+tradeSchema.index({ assetType: 1, createdAt: -1 });
+tradeSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Trade", tradeSchema);

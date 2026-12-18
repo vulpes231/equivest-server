@@ -5,7 +5,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://equivestmarket.com",
-  "https://www.equivestmarket.com", // ADD THIS
+  "https://www.equivestmarket.com",
   "https://admin.equivestmarket.com",
   "https://equivest.trustserver.cloud",
 ];
