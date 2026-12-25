@@ -6,7 +6,7 @@ const allowedOrigins = [
   "http://localhost:5174",
   "https://equivestmarket.com",
   "https://www.equivestmarket.com",
-  "https://admin.equivestmarket.com",
+  process.env.ADMIN_FRONTEND_URL,
   "https://equivest.trustserver.cloud",
 ];
 

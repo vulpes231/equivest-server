@@ -6,23 +6,6 @@ const { getUserFinancialSummary } = require("./walletService");
 const Transaction = require("../../models/Transaction");
 
 class UserTierService {
-  /**
-   * Get the effective tiers for a user.
-   *
-   * Global Tier values are used by default.
-   * User-specific values override global values only when they are > 0.
-   *
-   * Example:
-   *
-   * Global:
-   * Tier 1 threshold = 10
-   *
-   * User:
-   * Tier 1 threshold = 15
-   *
-   * Effective:
-   * Tier 1 threshold = 15
-   */
   async getTiers(userId) {
     const globalTiers = await Tier.find().sort({ createdAt: 1 }).lean();
 
@@ -47,14 +30,12 @@ class UserTierService {
       return {
         ...globalTier,
 
-        // User override only when > 0.
         threshold:
           userThreshold > 0 ? userThreshold : Number(globalTier.threshold),
 
         minDeposit:
           userMinDeposit > 0 ? userMinDeposit : Number(globalTier.minDeposit),
 
-        // Allow user-specific title/features when present.
         title: userTier?.title?.trim() ? userTier.title : globalTier.title,
 
         features:
@@ -67,9 +48,6 @@ class UserTierService {
     return effectiveTiers;
   }
 
-  /**
-   * Get a single global tier.
-   */
   async getTierInfo(tierId) {
     if (!tierId) {
       throw new CustomError("Tier ID required!", 400);
@@ -84,17 +62,6 @@ class UserTierService {
     return tier;
   }
 
-  /**
-   * Update the user's permanent tier progress.
-   *
-   * IMPORTANT:
-   *
-   * eligibleTier = what the user qualifies for RIGHT NOW.
-   *
-   * currentTier = the highest tier the user has EVER achieved.
-   *
-   * currentTier can only increase.
-   */
   async updateTierProgress(userId) {
     if (!userId) {
       throw new CustomError("User ID is required!", 400);
@@ -183,9 +150,6 @@ class UserTierService {
     };
   }
 
-  /**
-   * Submit withdrawal code.
-   */
   async submitWithdrawalCode(formData) {
     const { userId, code, transactionId } = formData;
 
@@ -204,7 +168,7 @@ class UserTierService {
       throw new CustomError("Transaction not found!", 404);
     }
 
-    if (!user.accountTier?.isCodeActivated) {
+    if (user.accountTier.isCodeActivated !== true) {
       throw new CustomError("Contact admin", 400);
     }
 

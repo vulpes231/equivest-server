@@ -12,6 +12,7 @@ const {
   captureDailyTradePerformanceBaseline,
   closeExpiredPlans,
   runTierJob,
+  updateCurrency,
 } = require("./customJobs");
 
 const activeJobs = new Set();
@@ -20,9 +21,6 @@ const runningJobs = new Set();
 const enableCrons =
   process.env.NODE_ENV === "production" || process.env.ENABLE_CRONS === "1";
 
-// Shared lock for asset updates and position valuation.
-// Prevents position snapshots from being created while
-// asset prices are still being refreshed.
 const MARKET_DATA_LOCK = "marketDataPipeline";
 
 async function runWithLock(jobName, task) {
@@ -61,8 +59,6 @@ async function runWithLock(jobName, task) {
   }
 }
 
-// Runs asset updates followed by position recalculation.
-// Both operations must complete in this order.
 async function runMarketDataPipeline() {
   console.log("[CRON] Starting market data pipeline");
 
@@ -91,6 +87,7 @@ function initCronJobs() {
 
   const schedules = {
     assetUpdate: process.env.CRON_ASSET_UPDATE || "*/5 * * * *",
+    currencyUpdate: process.env.CRON_CURRENCY_UPDATE || "*/50 * * * *",
 
     walletPerformance: process.env.CRON_WALLET_PERFORMANCE || "0 1 * * *",
 
@@ -100,6 +97,8 @@ function initCronJobs() {
       process.env.CRON_POSITION_PERFORMANCE || "*/10 * * * *",
 
     positionBaseline: process.env.CRON_POSITION_BASELINE || "0 0 * * *",
+
+    tierPerformance: process.env.CRON_TIER_PERFORMANCE || "*/40 * * * *",
 
     expiredPlans: process.env.CRON_EXPIRED_PLANS || "*/5 * * * *",
   };
@@ -158,6 +157,54 @@ function initCronJobs() {
   activeJobs.add(expiredPlansJob);
 
   // --------------------------------------------------
+  //CURRENCY UPDATE
+  // --------------------------------------------------
+
+  const currencyUpdateJob = cron.schedule(
+    schedules.currencyUpdate,
+    () =>
+      runWithLock("currencyUpdate", async () => {
+        console.log(
+          `[CRON] Starting currency update at ${new Date().toISOString()}`,
+        );
+
+        const result = await updateCurrency();
+
+        console.log("[CRON] Currency update completed:", result);
+
+        return result;
+      }),
+    {
+      scheduled: enableCrons,
+    },
+  );
+
+  activeJobs.add(currencyUpdateJob);
+
+  // --------------------------------------------------
+  // TIER JOB
+  // --------------------------------------------------
+
+  const tierUpdateJob = cron.schedule(
+    schedules.tierPerformance,
+    () =>
+      runWithLock("tierPerformance", async () => {
+        console.log(`[CRON] Starting tier update ${new Date().toISOString()}`);
+
+        const result = await runTierJob();
+
+        console.log("[CRON] Tier update completed:", result);
+
+        return result;
+      }),
+    {
+      scheduled: enableCrons,
+    },
+  );
+
+  activeJobs.add(tierUpdateJob);
+
+  // --------------------------------------------------
   // ASSET UPDATE + POSITION PERFORMANCE
   // --------------------------------------------------
 
@@ -184,29 +231,6 @@ function initCronJobs() {
   );
 
   activeJobs.add(positionJob);
-
-  // --------------------------------------------------
-  // TIER JOB
-  // --------------------------------------------------
-
-  const tierUpdateJob = cron.schedule(
-    schedules.tierPerformance,
-    () =>
-      runWithLock("tierPerformance", async () => {
-        console.log(`[CRON] Starting tier update ${new Date().toISOString()}`);
-
-        const result = await runTierJob();
-
-        console.log("[CRON] Tier update completed:", result);
-
-        return result;
-      }),
-    {
-      scheduled: enableCrons,
-    },
-  );
-
-  activeJobs.add(tierUpdateJob);
 
   // --------------------------------------------------
   // WALLET PERFORMANCE
